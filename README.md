@@ -132,6 +132,13 @@ curl -fsSL https://raw.githubusercontent.com/jhy2019/ocs-ai-bank/main/install.sh
   --public-url https://你的域名
 ```
 
+国内访问不了 `raw.githubusercontent.com` 时，用 jsDelivr 镜像：
+
+```bash
+curl -fsSL https://cdn.jsdelivr.net/gh/jhy2019/ocs-ai-bank@main/install.sh | sudo bash -s -- \
+  --public-url https://你的域名
+```
+
 已经在服务器上放好项目目录时：
 
 ```bash

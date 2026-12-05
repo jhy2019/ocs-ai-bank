@@ -85,23 +85,39 @@ download() {
   fi
 }
 
-echo "[*] 下载 $REPO（分支 $BRANCH）"
-if [ -n "${OCS_BANK_TARBALL:-}" ]; then
-  ARCHIVE="$OCS_BANK_TARBALL"
-else
-  ARCHIVE="https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH"
-fi
-
-if download "$ARCHIVE" "$TMP_DIR/src.tar.gz"; then
+fetch_archive() {
+  if [ -n "${OCS_BANK_TARBALL:-}" ]; then
+    archive="$OCS_BANK_TARBALL"
+  else
+    archive="https://codeload.github.com/$REPO/tar.gz/refs/heads/$BRANCH"
+  fi
+  download "$archive" "$TMP_DIR/src.tar.gz" || return 1
   mkdir -p "$TMP_DIR/src"
   tar -xzf "$TMP_DIR/src.tar.gz" -C "$TMP_DIR/src" --strip-components=1
-else
-  echo "[!] 压缩包下载失败，尝试 git clone"
-  if ! command -v git >/dev/null 2>&1; then
-    echo "[x] 没有 git，无法回退；请检查网络或改用 OCS_BANK_TARBALL"
-    exit 1
+}
+
+fetch_jsdelivr() {
+  base="https://cdn.jsdelivr.net/gh/$REPO@$BRANCH"
+  mkdir -p "$TMP_DIR/src/deploy/linux"
+  download "$base/ocs_ai_bank.py" "$TMP_DIR/src/ocs_ai_bank.py" || return 1
+  download "$base/deploy/linux/install.sh" "$TMP_DIR/src/deploy/linux/install.sh" || return 1
+  download "$base/deploy/linux/ocs-ai-bank.service" "$TMP_DIR/src/deploy/linux/ocs-ai-bank.service" || return 1
+  download "$base/web/admin.html" "$TMP_DIR/src/web/admin.html" 2>/dev/null || true
+}
+
+echo "[*] 下载 $REPO（分支 $BRANCH）"
+if ! fetch_archive; then
+  echo "[!] GitHub 压缩包下载失败，尝试 jsDelivr 镜像"
+  rm -rf "$TMP_DIR/src" "$TMP_DIR/src.tar.gz"
+  if ! fetch_jsdelivr; then
+    echo "[!] 镜像也失败，尝试 git clone"
+    rm -rf "$TMP_DIR/src"
+    if ! command -v git >/dev/null 2>&1; then
+      echo "[x] 没有 git，无法回退；请检查网络或改用 OCS_BANK_TARBALL"
+      exit 1
+    fi
+    git clone --depth 1 --branch "$BRANCH" "https://github.com/$REPO.git" "$TMP_DIR/src"
   fi
-  git clone --depth 1 --branch "$BRANCH" "https://github.com/$REPO.git" "$TMP_DIR/src"
 fi
 
 if [ ! -f "$TMP_DIR/src/deploy/linux/install.sh" ]; then

@@ -33,7 +33,14 @@ curl -fsSL https://raw.githubusercontent.com/jhy2019/ocs-ai-bank/main/install.sh
 
 脚本会下载仓库压缩包到临时目录，再调用 `deploy/linux/install.sh`；`--port`、`--host`、`--dir` 等参数原样透传。
 
-国内网络拉不动 GitHub 时，可以指定镜像地址或本地包：
+国内访问不了 GitHub 时，可以用 jsDelivr 镜像启动（下载失败会自动回退到镜像）：
+
+```bash
+curl -fsSL https://cdn.jsdelivr.net/gh/jhy2019/ocs-ai-bank@main/install.sh | sudo bash -s -- \
+  --public-url https://bank.example.com
+```
+
+也可以指定镜像地址或本地包：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/jhy2019/ocs-ai-bank/main/install.sh | sudo bash -s -- \

@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OCS AI 题库 · 控制台</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #f3f5fa;
+    --card: #ffffff;
+    --line: #e4e8f1;
+    --text: #172033;
+    --muted: #6b7689;
+    --brand: #2f6bff;
+    --brand-soft: #eaf0ff;
+    --ok: #15803d;
+    --ok-soft: #e7f6ec;
+    --warn: #b45309;
+    --warn-soft: #fdf3e2;
+    --err: #b91c1c;
+    --err-soft: #fdeaea;
+    --radius: 12px;
+  }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 14px/1.65 "Segoe UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  }
+  h1, h2, h3 { margin: 0; font-weight: 650; }
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 16px 28px; background: #fff; border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #2f6bff, #7aa2ff); color: #fff; font-weight: 800;
+  }
+  .brand h1 { font-size: 17px; letter-spacing: .2px; }
+  .sub { margin: 0; color: var(--muted); font-size: 12px; }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    padding: 4px 10px; border-radius: 999px; background: var(--brand-soft); color: var(--brand);
+    font-size: 12px; font-weight: 600;
+  }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.off { background: var(--warn-soft); color: var(--warn); }
+  .tabs {
+    display: flex; gap: 6px; padding: 10px 24px 0; background: #fff;
+    border-bottom: 1px solid var(--line); overflow-x: auto;
+  }
+  .tab {
+    border: 0; background: none; padding: 10px 14px; border-radius: 9px 9px 0 0;
+    color: var(--muted); font-size: 14px; cursor: pointer; white-space: nowrap;
+  }
+  .tab:hover { color: var(--text); background: #f6f8fd; }
+  .tab.active { color: var(--brand); background: var(--brand-soft); font-weight: 600; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 20px 60px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(23, 32, 51, .04);
+  }
+  .card h2 { font-size: 15px; margin-bottom: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; display: flex; flex-direction: column; gap: 2px;
+  }
+  .stat .label { color: var(--muted); font-size: 12px; }
+  .stat strong { font-size: 24px; font-weight: 700; letter-spacing: .5px; }
+  .stat .hint { color: var(--muted); font-size: 12px; }
+  .kv { margin: 0; }
+  .kv > div { display: flex; gap: 12px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+  .kv > div:last-child { border-bottom: 0; }
+  .kv dt { width: 130px; flex: none; color: var(--muted); }
+  .kv dd { margin: 0; word-break: break-all; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  label.block { display: block; margin: 12px 0; color: var(--muted); font-size: 13px; }
+  label.block input, label.block textarea, .row input, .row select, textarea {
+    width: 100%; margin-top: 6px; padding: 9px 11px; border: 1px solid var(--line);
+    border-radius: 9px; font: inherit; color: var(--text); background: #fbfcff; outline: none;
+  }
+  label.block input:focus, textarea:focus, .row input:focus { border-color: var(--brand); background: #fff; }
+  textarea { resize: vertical; }
+  .row input { width: auto; min-width: 240px; margin-top: 0; }
+  .row select { width: auto; margin-top: 0; }
+  .check { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
+  .check input { width: auto; margin: 0; }
+  #a-max { width: 96px; }
+  .btn {
+    border: 1px solid var(--line); background: #fff; color: var(--text);
+    padding: 8px 14px; border-radius: 9px; font: inherit; cursor: pointer;
+  }
+  .btn:hover { border-color: #c8d3ea; }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+  .btn.primary:hover { filter: brightness(1.05); }
+  .btn.ghost { background: #f7f9fe; }
+  .btn.danger { color: var(--err); border-color: #f3c8c8; background: #fff; }
+  .btn.danger:hover { background: var(--err-soft); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.tiny { padding: 3px 9px; font-size: 12px; border-radius: 7px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .table-wrap { overflow-x: auto; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; white-space: nowrap; background: #fafbff; }
+  td.q { max-width: 460px; }
+  .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .badge { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .badge.bank { background: var(--brand-soft); color: var(--brand); }
+  .badge.ai { background: #f3ebff; color: #7c3aed; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.no { background: var(--err-soft); color: var(--err); }
+  .answer-box {
+    margin-top: 14px; padding: 16px; border-radius: var(--radius);
+    background: linear-gradient(135deg, #f8faff, #eef3ff); border: 1px solid #dbe5ff;
+  }
+  .answer-box .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .answer-box .answer { font-size: 26px; font-weight: 700; color: #12307a; margin: 8px 0 2px; word-break: break-all; }
+  .alert { margin-top: 14px; padding: 12px 14px; border-radius: 10px; font-size: 13px; }
+  .alert.warn { background: var(--warn-soft); color: var(--warn); }
+  .alert.err { background: var(--err-soft); color: var(--err); }
+  pre.code {
+    background: #0f172a; color: #e2e8f0; padding: 16px; border-radius: var(--radius);
+    overflow: auto; max-height: 460px; font-size: 12.5px; line-height: 1.55; margin: 12px 0;
+  }
+  .steps { margin: 0; padding-left: 20px; color: var(--muted); }
+  .steps li { margin: 5px 0; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
+    background: #111827; color: #fff; padding: 10px 18px; border-radius: 10px;
+    font-size: 13px; opacity: 0; pointer-events: none; transition: all .2s ease; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.err { background: var(--err); }
+  .toast.warn { background: var(--warn); }
+  .toast.ok { background: var(--ok); }
+  .pager { justify-content: space-between; }
+  .empty { padding: 22px; text-align: center; color: var(--muted); }
+  .raw summary { cursor: pointer; color: var(--brand); font-size: 13px; }
+  .raw pre { background: #f7f9fe; border: 1px solid var(--line); padding: 10px; border-radius: 8px; white-space: pre-wrap; }
+  @media (max-width: 640px) {
+    .top { padding: 12px 14px; }
+    main { padding: 16px 12px 50px; }
+    .kv dt { width: 96px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="logo">Q</span>
+    <div>
+      <h1>OCS AI 题库</h1>
+      <p class="sub">本地题库优先 · AI 兜底 · 答案自动入库</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="pill" id="ai-pill">检测中…</span>
+    <button class="btn ghost" id="token-btn">令牌</button>
+    <button class="btn ghost" id="refresh-btn">刷新</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="dash">概览</button>
+  <button class="tab" data-tab="search">搜题测试</button>
+  <button class="tab" data-tab="import">导入题库</button>
+  <button class="tab" data-tab="bank">题库管理</button>
+  <button class="tab" data-tab="logs">调用日志</button>
+  <button class="tab" data-tab="ai">AI 设置</button>
+  <button class="tab" data-tab="connect">接入 OCS</button>
+</nav>
+
+<main>
+  <section class="panel active" id="panel-dash">
+    <div class="cards" id="cards"></div>
+    <div class="card">
+      <h2>运行状态</h2>
+      <dl class="kv" id="status"></dl>
+      <div class="row">
+        <button class="btn ghost" id="ping-btn">测试 AI 连通性</button>
+        <span class="hint" id="ping-info">会真实发一次请求，消耗少量 token</span>
+      </div>
+      <p class="hint">AI 未启用或要换 Key？到「AI 设置」里填写，保存后立即生效，不用重启服务。</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-search">
+    <div class="card">
+      <h2>搜题测试</h2>
+      <label class="block">题目
+        <input id="s-title" placeholder="粘贴题干，例如：1+2 等于几？（ ）">
+      </label>
+      <label class="block">选项（可留空）
+        <textarea id="s-options" rows="4" placeholder="A. 1&#10;B. 2&#10;C. 3&#10;D. 4"></textarea>
+      </label>
+      <div class="row">
+        <label class="muted" for="s-type">题型</label>
+        <select id="s-type">
+          <option value="">自动判断</option>
+          <option value="single">单选</option>
+          <option value="multiple">多选</option>
+          <option value="judgement">判断</option>
+          <option value="completion">填空</option>
+          <option value="essay">简答</option>
+        </select>
+        <button class="btn primary" id="s-btn">搜索</button>
+        <span class="hint">与 OCS 走的是同一条链路：先查本地题库，未命中再问 AI</span>
+      </div>
+      <div id="s-result"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-import">
+    <div class="card">
+      <h2>导入题库</h2>
+      <p class="hint">
+        支持三种格式：① 每行 <code>题目----答案</code>；② JSON 数组
+        <code>[{"question":"题目","answer":"A","options":"A. 1\nB. 2","type":"single"}]</code>；
+        ③ JSON 二维数组 <code>[["题目","答案"]]</code>。重复题目会按归一化题干覆盖更新。
+      </p>
+      <textarea id="i-text" rows="14" placeholder="1+2 等于几？----B&#10;中华人民共和国的首都是？----北京&#10;水在标准大气压下的沸点是多少？----100℃"></textarea>
+      <div class="row">
+        <button class="btn primary" id="i-btn">开始导入</button>
+        <span class="muted" id="i-info"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-bank">
+    <div class="card">
+      <h2>题库管理</h2>
+      <div class="row">
+        <input id="b-key" placeholder="按题干搜索">
+        <button class="btn ghost" id="b-search">搜索</button>
+        <button class="btn ghost" id="b-export">导出 JSON</button>
+        <button class="btn danger" id="b-purge">清空 AI 缓存</button>
+        <span class="muted" id="b-info"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>题目</th><th>答案</th><th>题型</th><th>来源</th><th>命中</th><th>更新时间</th><th>操作</th></tr>
+          </thead>
+          <tbody id="b-body"></tbody>
+        </table>
+      </div>
+      <div class="row pager">
+        <button class="btn ghost" id="b-prev">上一页</button>
+        <span class="muted" id="b-page">-</span>
+        <button class="btn ghost" id="b-next">下一页</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-logs">
+    <div class="card">
+      <h2>调用日志</h2>
+      <div class="row">
+        <button class="btn ghost" id="l-refresh">刷新</button>
+        <button class="btn danger" id="l-clear">清空日志</button>
+        <span class="muted">只保留最近 100 条，日志用于排查「为什么没答上」</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>时间</th><th>题目</th><th>结果</th><th>来源</th><th>分</th><th>耗时</th><th>答案 / 错误</th></tr>
+          </thead>
+          <tbody id="l-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-ai">
+    <div class="card">
+      <h2>AI 设置</h2>
+      <p class="hint">
+        保存后立即生效，并写回项目根目录的 <code>.env</code>，重启后依然有效。
+        也可以直接编辑 <code>.env</code>，回到这里点「重新读取 .env」，不用重启服务。
+      </p>
+      <label class="block">接口地址（AI_BASE_URL）
+        <input id="a-base" placeholder="https://api.deepseek.com">
+      </label>
+      <label class="block">API Key（已保存时留空表示不修改）
+        <input id="a-key" type="password" autocomplete="new-password" placeholder="sk-...">
+      </label>
+      <label class="block">模型（AI_MODEL）
+        <input id="a-model" placeholder="deepseek-chat">
+      </label>
+      <div class="row">
+        <label class="check">思考模式
+          <select id="a-thinking">
+            <option value="auto">跟随接口默认</option>
+            <option value="off">关闭（最省）</option>
+            <option value="low">低</option>
+            <option value="medium">中</option>
+            <option value="high">高</option>
+          </select>
+        </label>
+        <label class="check">最大输出 tokens
+          <input id="a-max" type="number" min="64" max="8192" step="64">
+        </label>
+      </div>
+      <p class="hint">
+        关闭思考对 Qwen3（百炼）、OpenRouter、GPT-5 等有效；DeepSeek 的 deepseek-chat 本身不思考，deepseek-reasoner 无法关闭。
+        接口不认识这些参数时会自动退回默认，不影响答题。
+      </p>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="a-vision"> 图片题把 base64 交给视觉模型</label>
+        <span class="muted" id="a-key-state"></span>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="a-save">保存并生效</button>
+        <button class="btn ghost" id="a-reload">重新读取 .env</button>
+        <button class="btn ghost" id="a-ping">测试连通性</button>
+        <span class="hint" id="a-info"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-connect">
+    <div class="card">
+      <h2>接入 OCS 网课助手</h2>
+      <ol class="steps">
+        <li>OCS 悬浮窗 → <b>通用</b> → <b>⚙️ 全局设置</b> → <b>题库配置</b>。</li>
+        <li>把下面整段 JSON 粘贴进去 → 点「应用」→ 弹窗提示成功后刷新网课页面。</li>
+        <li>用 <b>通用 → 🌐 在线搜题</b> 试一道题，结果带「AI」标签说明走的是 AI，秒回说明命中本地题库。</li>
+        <li>默认用 <code>GM_xmlhttpRequest</code>，OCS 5.4 已内置 <code>127.0.0.1 / localhost</code> 白名单；若改成局域网 IP，需要在脚本头部加 <code>@connect 你的IP</code>，或安装「全域名通用版本」。</li>
+      </ol>
+      <pre class="code" id="c-code">加载中…</pre>
+      <div class="row">
+        <button class="btn primary" id="c-copy">复制配置</button>
+        <button class="btn ghost" id="c-refresh">重新生成</button>
+        <span class="hint" id="c-info"></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var TOKEN_KEY = 'ocs_bank_token';
+  var state = { page: 1, pageSize: 20, keyword: '', tab: 'dash', configText: '' };
+
+  function el(id) { return document.getElementById(id); }
+
+  function token() { return localStorage.getItem(TOKEN_KEY) || ''; }
+
+  function escapeHtml(value) {
+    return String(value === null || value === undefined ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function pct(part, total) {
+    var p = Number(part || 0);
+    var t = Number(total || 0);
+    if (!t) return '0%';
+    return (p * 100 / t).toFixed(0) + '%';
+  }
+
+  var toastTimer = null;
+  function toast(message, kind) {
+    var box = el('toast');
+    box.textContent = message;
+    box.className = 'toast show ' + (kind || '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { box.className = 'toast'; }, 2800);
+  }
+
+  async function api(path, options, retried) {
+    var opts = Object.assign({}, options || {});
+    opts.headers = Object.assign({}, opts.headers || {});
+    var t = token();
+    if (t) opts.headers['X-Token'] = t;
+
+    var resp;
+    try {
+      resp = await fetch(path, opts);
+    } catch (err) {
+      throw new Error('无法连接后端：' + err.message);
+    }
+
+    if (resp.status === 401 && !retried) {
+      var input = window.prompt('请输入访问令牌 TOKEN（.env 里的 TOKEN；留空表示没设置）', '');
+      if (input !== null) {
+        localStorage.setItem(TOKEN_KEY, input.trim());
+        return api(path, options, true);
+      }
+    }
+
+    var text = await resp.text();
+    var data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (err) { data = { raw: text }; }
+
+    if (!resp.ok) {
+      var msg = (data && (data.detail || data.msg)) || ('HTTP ' + resp.status);
+      throw new Error(msg);
+    }
+    return data;
+  }
+
+  // ---------------------------------------------------------------- 概览
+
+  async function loadDash() {
+    var data = await api('/api/stats');
+    var today = data.today || {};
+    var aiCount = (data.sources && data.sources.ai) || 0;
+
+    var cards = [
+      { label: '题库总量', value: data.bank_size || 0, hint: '条题目' },
+      { label: 'AI 生成', value: aiCount, hint: '条已入库' },
+      { label: '今日请求', value: today.queries || 0, hint: '次' },
+      { label: '今日命中', value: today.hits || 0, hint: '次' },
+      { label: '题库命中率', value: pct(today.bank_hits, today.queries), hint: '不含 AI 兜底' },
+      { label: 'AI 作答', value: today.ai_answers || 0, hint: '次' }
+    ];
+
+    el('cards').innerHTML = cards.map(function (item) {
+      return '<div class="stat"><span class="label">' + escapeHtml(item.label) + '</span>' +
+        '<strong>' + escapeHtml(item.value) + '</strong>' +
+        '<span class="hint">' + escapeHtml(item.hint) + '</span></div>';
+    }).join('');
+
+    var ai = data.ai || {};
+    var pill = el('ai-pill');
+    if (ai.enabled) {
+      pill.className = 'pill ok';
+      pill.textContent = 'AI 已启用 · ' + (ai.model || '');
+    } else {
+      pill.className = 'pill off';
+      pill.textContent = 'AI 未启用';
+    }
+
+    var rows = [
+      ['服务版本', data.version || '-'],
+      ['AI 状态', ai.enabled ? '已启用' : '未启用（本地题库照常工作）'],
+      ['模型', ai.model || '-'],
+      ['接口地址', ai.base_url || '-'],
+      ['图片解析', ai.vision ? '开启' : '关闭'],
+      ['自动入库', ai.auto_save ? '开启' : '关闭'],
+      ['匹配阈值', String(data.match_threshold || '')],
+      ['索引条数', String(data.index_size || 0)],
+      ['访问令牌', data.token_required ? '已启用' : '未设置']
+    ];
+
+    el('status').innerHTML = rows.map(function (row) {
+      return '<div><dt>' + escapeHtml(row[0]) + '</dt><dd>' + escapeHtml(row[1]) + '</dd></div>';
+    }).join('');
+  }
+
+  async function pingAI(infoId, buttonId) {
+    var info = el(infoId);
+    var btn = buttonId ? el(buttonId) : null;
+    if (btn) btn.disabled = true;
+    info.textContent = '请求中…';
+    try {
+      var data = await api('/api/ai/ping', { method: 'POST' });
+      if (data.ok) {
+        info.textContent = '连通正常：' + data.answer + '（' + data.model + '，' + data.latency_ms + 'ms）';
+        toast('AI 连通正常', 'ok');
+      } else {
+        info.textContent = data.error || 'AI 未启用';
+        toast('AI 不可用', 'err');
+      }
+    } catch (err) {
+      info.textContent = err.message;
+      toast(err.message, 'err');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  // ---------------------------------------------------------------- AI 设置
+
+  function applyAIState(data) {
+    el('a-key').value = '';
+    el('a-key').placeholder = data.api_key_set
+      ? '已保存：' + data.api_key_masked + '（留空不修改）'
+      : 'sk-...';
+    el('a-key-state').textContent = (data.enabled ? 'AI 已启用' : 'AI 未启用') +
+      ' · ' + (data.chat_url || '');
+  }
+
+  async function loadAISettings() {
+    var data = await api('/api/settings/ai');
+    el('a-base').value = data.base_url || '';
+    el('a-model').value = data.model || '';
+    el('a-vision').checked = !!data.vision;
+    el('a-thinking').value = data.thinking || 'auto';
+    el('a-max').value = data.max_tokens || 1024;
+    applyAIState(data);
+    el('a-info').textContent = '';
+  }
+
+  async function saveAISettings() {
+    var btn = el('a-save');
+    btn.disabled = true;
+    try {
+      var data = await api('/api/settings/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          base_url: el('a-base').value.trim(),
+          model: el('a-model').value.trim(),
+          api_key: el('a-key').value.trim(),
+          vision: el('a-vision').checked,
+          thinking: el('a-thinking').value,
+          max_tokens: Number(el('a-max').value) || 1024
+        })
+      });
+      applyAIState(data);
+      el('a-info').textContent = '已保存到 ' + data.env_file + '，立即生效';
+      toast('AI 设置已生效', 'ok');
+      loadDash().catch(function () {});
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function reloadAISettings() {
+    var btn = el('a-reload');
+    btn.disabled = true;
+    try {
+      var data = await api('/api/settings/reload', { method: 'POST' });
+      el('a-base').value = data.base_url || '';
+      el('a-model').value = data.model || '';
+      el('a-vision').checked = !!data.vision;
+      el('a-thinking').value = data.thinking || 'auto';
+      el('a-max').value = data.max_tokens || 1024;
+      applyAIState(data);
+      el('a-info').textContent = '已从 ' + data.env_file + ' 重新读取';
+      toast('已重新读取 .env', 'ok');
+      loadDash().catch(function () {});
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // ---------------------------------------------------------------- 搜题
+
+  function renderSearch(data) {
+    var box = el('s-result');
+    if (!data.hit) {
+      box.innerHTML = '<div class="alert warn">未命中：' + escapeHtml(data.msg || '题库和 AI 都没有给出答案') + '</div>';
+      return;
+    }
+
+    var isAI = data.source === 'ai';
+    var html = '<div class="answer-box">' +
+      '<div class="head">' +
+      '<span class="badge ' + (isAI ? 'ai' : 'bank') + '">' + (isAI ? 'AI 作答' : '本地题库') + '</span>' +
+      '<span class="muted">匹配度 ' + (Number(data.score || 0) * 100).toFixed(1) + '% · 置信度 ' +
+      (Number(data.confidence || 0) * 100).toFixed(0) + '% · ' + (data.latency_ms || 0) + ' ms</span>' +
+      '</div>' +
+      '<div class="answer">' + escapeHtml(data.answer) + '</div>';
+
+    if (isAI && data.ai_reason) {
+      html += '<div class="muted">' + escapeHtml(data.ai_reason) + '</div>';
+    }
+    html += '</div>';
+
+    var rows = (data.candidates || []).map(function (item) {
+      return '<tr><td class="q"><div class="clamp">' + escapeHtml(item.question) + '</div></td>' +
+        '<td><b>' + escapeHtml(item.answer) + '</b></td>' +
+        '<td>' + escapeHtml(item.source) + '</td>' +
+        '<td>' + Number(item.score || 0).toFixed(3) + '</td></tr>';
+    }).join('');
+
+    if (rows) {
+      html += '<div class="table-wrap"><table><thead><tr><th>候选题目</th><th>答案</th><th>来源</th><th>分数</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }
+
+    if (data.ai_raw) {
+      html += '<details class="raw"><summary>查看 AI 原始输出</summary><pre>' + escapeHtml(data.ai_raw) + '</pre></details>';
+    }
+
+    box.innerHTML = html;
+  }
+
+  async function doSearch() {
+    var title = el('s-title').value.trim();
+    if (!title) { toast('先填题目', 'warn'); return; }
+    el('s-btn').disabled = true;
+    try {
+      var data = await api('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: title,
+          options: el('s-options').value,
+          type: el('s-type').value
+        })
+      });
+      renderSearch(data);
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      el('s-btn').disabled = false;
+    }
+  }
+
+  // ---------------------------------------------------------------- 导入
+
+  async function doImport() {
+    var text = el('i-text').value;
+    if (!text.trim()) { toast('先粘贴题库内容', 'warn'); return; }
+    el('i-btn').disabled = true;
+    try {
+      var data = await api('/api/questions/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        body: text
+      });
+      el('i-info').textContent = '解析 ' + data.parsed + ' 条，新增 ' + data.added + ' 条，更新 ' +
+        data.updated + ' 条，跳过 ' + data.skipped + ' 条，当前共 ' + data.bank_size + ' 条';
+      toast('导入完成', 'ok');
+      loadDash().catch(function () {});
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      el('i-btn').disabled = false;
+    }
+  }
+
+  // ---------------------------------------------------------------- 题库
+
+  async function loadBank() {
+    var params = new URLSearchParams();
+    params.set('page', state.page);
+    params.set('page_size', state.pageSize);
+    params.set('q', state.keyword);
+
+    var data = await api('/api/questions?' + params.toString());
+    state.page = data.page;
+    el('b-info').textContent = '共 ' + data.total + ' 条';
+
+    if (!data.items.length) {
+      el('b-body').innerHTML = '<tr><td colspan="8"><div class="empty">暂无题目</div></td></tr>';
+    } else {
+      el('b-body').innerHTML = data.items.map(function (item) {
+        return '<tr>' +
+          '<td>' + item.id + '</td>' +
+          '<td class="q"><div class="clamp" title="' + escapeHtml(item.question) + '">' + escapeHtml(item.question) + '</div></td>' +
+          '<td><b>' + escapeHtml(item.answer) + '</b></td>' +
+          '<td>' + escapeHtml(item.qtype || '-') + '</td>' +
+          '<td>' + escapeHtml(item.source || '-') + '</td>' +
+          '<td>' + item.hits + '</td>' +
+          '<td class="muted">' + escapeHtml((item.updated_at || '').replace('T', ' ').slice(0, 16)) + '</td>' +
+          '<td><button class="btn tiny danger" data-del="' + item.id + '">删除</button></td>' +
+          '</tr>';
+      }).join('');
+    }
+
+    el('b-page').textContent = '第 ' + data.page + ' / ' + data.pages + ' 页';
+    el('b-prev').disabled = data.page <= 1;
+    el('b-next').disabled = data.page >= data.pages;
+  }
+
+  async function deleteQuestion(id) {
+    if (!window.confirm('确定删除这道题？')) return;
+    try {
+      await api('/api/questions/' + id, { method: 'DELETE' });
+      toast('已删除', 'ok');
+      loadBank().catch(function () {});
+      loadDash().catch(function () {});
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
+  async function purgeAI() {
+    if (!window.confirm('确定清空所有 AI 生成的题目？人工导入的题目不受影响。')) return;
+    try {
+      var data = await api('/api/questions/purge-ai', { method: 'POST' });
+      toast('已清空 ' + data.deleted + ' 条 AI 缓存', 'ok');
+      loadBank().catch(function () {});
+      loadDash().catch(function () {});
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
+  async function exportBank() {
+    try {
+      var data = await api('/api/questions/export');
+      var blob = new Blob([JSON.stringify(data.items, null, 2)], { type: 'application/json' });
+      var link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'ocs-ai-bank.json';
+      link.click();
+      setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+      toast('已导出 ' + data.items.length + ' 条', 'ok');
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
+  // ---------------------------------------------------------------- 日志
+
+  async function loadLogs() {
+    var data = await api('/api/logs?limit=100');
+    if (!data.items.length) {
+      el('l-body').innerHTML = '<tr><td colspan="7"><div class="empty">还没有调用记录</div></td></tr>';
+      return;
+    }
+    el('l-body').innerHTML = data.items.map(function (item) {
+      var extra = item.hit ? item.answer : (item.error || item.answer || '');
+      return '<tr>' +
+        '<td class="muted">' + escapeHtml((item.created_at || '').replace('T', ' ').slice(5, 19)) + '</td>' +
+        '<td class="q"><div class="clamp">' + escapeHtml(item.question) + '</div></td>' +
+        '<td><span class="badge ' + (item.hit ? 'ok' : 'no') + '">' + (item.hit ? '命中' : '未命中') + '</span></td>' +
+        '<td>' + escapeHtml(item.source || '-') + '</td>' +
+        '<td>' + Number(item.score || 0).toFixed(2) + '</td>' +
+        '<td>' + item.latency_ms + 'ms</td>' +
+        '<td class="q"><div class="clamp">' + escapeHtml(extra) + '</div></td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  async function clearLogs() {
+    if (!window.confirm('确定清空调用日志？')) return;
+    try {
+      await api('/api/logs/clear', { method: 'POST' });
+      toast('日志已清空', 'ok');
+      loadLogs().catch(function () {});
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  }
+
+  // ---------------------------------------------------------------- 接入
+
+  async function loadConfig() {
+    el('c-code').textContent = '加载中…';
+    try {
+      var data = await api('/ocs/config');
+      state.configText = JSON.stringify(data, null, 2);
+      el('c-code').textContent = state.configText;
+      el('c-info').textContent = 'URL：' + data[0].url;
+    } catch (err) {
+      el('c-code').textContent = err.message;
+    }
+  }
+
+  async function copyConfig() {
+    if (!state.configText) { toast('配置还没加载好', 'warn'); return; }
+    try {
+      await navigator.clipboard.writeText(state.configText);
+      toast('已复制，去 OCS 题库配置里粘贴', 'ok');
+    } catch (err) {
+      toast('复制失败，请手动选中复制', 'err');
+    }
+  }
+
+  // ---------------------------------------------------------------- 切换
+
+  var loaders = {
+    dash: loadDash,
+    search: function () {},
+    import: function () {},
+    bank: loadBank,
+    logs: loadLogs,
+    ai: loadAISettings,
+    connect: loadConfig
+  };
+
+  function switchTab(name) {
+    state.tab = name;
+    document.querySelectorAll('.tab').forEach(function (tab) {
+      tab.classList.toggle('active', tab.dataset.tab === name);
+    });
+    document.querySelectorAll('.panel').forEach(function (panel) {
+      panel.classList.toggle('active', panel.id === 'panel-' + name);
+    });
+    if (loaders[name]) {
+      Promise.resolve().then(loaders[name]).catch(function (err) { toast(err.message, 'err'); });
+    }
+  }
+
+  function refreshCurrent() {
+    switchTab(state.tab);
+  }
+
+  // ---------------------------------------------------------------- 绑定
+
+  function bind() {
+    document.querySelectorAll('.tab').forEach(function (tab) {
+      tab.addEventListener('click', function () { switchTab(tab.dataset.tab); });
+    });
+
+    el('refresh-btn').addEventListener('click', refreshCurrent);
+
+    el('token-btn').addEventListener('click', function () {
+      var input = window.prompt('访问令牌 TOKEN（留空表示清除）', token());
+      if (input === null) return;
+      localStorage.setItem(TOKEN_KEY, input.trim());
+      toast(input.trim() ? '令牌已保存' : '令牌已清除', 'ok');
+      refreshCurrent();
+    });
+
+    el('ping-btn').addEventListener('click', function () { pingAI('ping-info', 'ping-btn'); });
+    el('a-save').addEventListener('click', saveAISettings);
+    el('a-reload').addEventListener('click', reloadAISettings);
+    el('a-ping').addEventListener('click', function () { pingAI('a-info', 'a-ping'); });
+    el('s-btn').addEventListener('click', doSearch);
+    el('i-btn').addEventListener('click', doImport);
+    el('b-search').addEventListener('click', function () {
+      state.keyword = el('b-key').value.trim();
+      state.page = 1;
+      loadBank().catch(function (err) { toast(err.message, 'err'); });
+    });
+    el('b-key').addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') {
+        state.keyword = el('b-key').value.trim();
+        state.page = 1;
+        loadBank().catch(function (err) { toast(err.message, 'err'); });
+      }
+    });
+    el('b-prev').addEventListener('click', function () {
+      if (state.page > 1) { state.page -= 1; loadBank().catch(function (err) { toast(err.message, 'err'); }); }
+    });
+    el('b-next').addEventListener('click', function () {
+      state.page += 1;
+      loadBank().catch(function (err) { toast(err.message, 'err'); });
+    });
+    el('b-body').addEventListener('click', function (event) {
+      var button = event.target.closest('[data-del]');
+      if (button) deleteQuestion(button.dataset.del);
+    });
+    el('b-purge').addEventListener('click', purgeAI);
+    el('b-export').addEventListener('click', exportBank);
+    el('l-refresh').addEventListener('click', function () {
+      loadLogs().catch(function (err) { toast(err.message, 'err'); });
+    });
+    el('l-clear').addEventListener('click', clearLogs);
+    el('c-copy').addEventListener('click', copyConfig);
+    el('c-refresh').addEventListener('click', loadConfig);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    bind();
+    switchTab('dash');
+  });
+})();
+</script>
+</body>
+</html>

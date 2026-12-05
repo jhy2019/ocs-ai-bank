@@ -1,0 +1,27 @@
+[Unit]
+Description=OCS AI Question Bank
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+Group=__USER__
+WorkingDirectory=__APP_DIR__
+Environment=PYTHONUNBUFFERED=1
+Environment=OCS_BANK_ENV=__APP_DIR__/.env
+ExecStart=__APP_DIR__/.venv/bin/python __APP_DIR__/ocs_ai_bank.py --host __HOST__ --port __PORT__ --no-browser
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+
+# 基础加固：只允许写安装目录（.env、data/）
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=__APP_DIR__
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,23 @@
+[
+  {
+    "name": "AI题库-本地服务",
+    "homepage": "http://127.0.0.1:8000/admin",
+    "url": "http://127.0.0.1:8000/ocs/search",
+    "method": "post",
+    "type": "GM_xmlhttpRequest",
+    "contentType": "json",
+    "responseType": "json",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "data": {
+      "title": "${title}",
+      "options": "${options}",
+      "type": "${type}",
+      "images": {
+        "handler": "return (env) => env.images || [];"
+      }
+    },
+    "handler": "return (res) => { if (!res) return undefined; if (res.code !== 1 || !res.answer) { return res.msg ? [res.msg, undefined] : undefined; } var list = (res.results && res.results.length) ? res.results : [{ question: res.question, answer: res.answer, source: res.source }]; var out = []; for (var i = 0; i < list.length; i++) { var item = list[i] || {}; var answer = item.answer; if (answer === undefined || answer === null || answer === '') continue; var extra = item.source === 'ai' ? { ai: true } : undefined; out.push([item.question || undefined, String(answer), extra]); } if (!out.length) return [res.question || undefined, String(res.answer)]; return out; }"
+  }
+]

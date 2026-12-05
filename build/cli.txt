@@ -1,0 +1,41 @@
+
+
+# ---------------------------------------------------------------------------
+# 命令行入口
+# ---------------------------------------------------------------------------
+
+
+def _run() -> None:
+    parser = argparse.ArgumentParser(description="OCS AI 题库（单文件版）")
+    parser.add_argument("--host", default=os.environ.get("HOST") or "127.0.0.1", help="监听地址，默认 127.0.0.1")
+    try:
+        default_port = int(os.environ.get("PORT") or 8000)
+    except ValueError:
+        default_port = 8000
+    parser.add_argument("--port", type=int, default=default_port, help="端口，默认 8000")
+    parser.add_argument("--no-browser", action="store_true", help="启动后不自动打开浏览器")
+    args = parser.parse_args()
+
+    display_host = "127.0.0.1" if args.host in {"0.0.0.0", "::", ""} else args.host
+    url = f"http://{display_host}:{args.port}/admin"
+    print("")
+    print("  OCS AI 题库已启动：" + url)
+    print("  首次使用：打开页面 →「AI 设置」填 API Key → 保存并生效")
+    print("  按 Ctrl+C 停止")
+    print("")
+
+    if not args.no_browser and _has_desktop():
+        threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+
+    uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+
+
+def _has_desktop() -> bool:
+    """Linux 服务器通常没有图形界面，别去调用 xdg-open。"""
+    if sys.platform.startswith("linux"):
+        return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+    return True
+
+
+if __name__ == "__main__":
+    _run()

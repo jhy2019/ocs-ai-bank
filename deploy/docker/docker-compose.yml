@@ -1,0 +1,24 @@
+services:
+  ocs-ai-bank:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    image: ocs-ai-bank:latest
+    container_name: ocs-ai-bank
+    restart: unless-stopped
+    ports:
+      # 默认只绑定本机，交给 Nginx 反代；要直接对外暴露改成 0.0.0.0
+      - "${BIND_ADDR:-127.0.0.1}:8000:8000"
+    environment:
+      OCS_BANK_ENV: /app/data/.env
+      PUBLIC_URL: "${PUBLIC_URL:-}"
+      TOKEN: "${TOKEN:?请先在 deploy/docker/.env 里设置 TOKEN}"
+    volumes:
+      # .env 和题库都落在宿主机，容器重建不丢
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

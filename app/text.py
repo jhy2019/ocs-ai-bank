@@ -14,6 +14,7 @@ import re
 from difflib import SequenceMatcher
 
 __all__ = [
+    "QTYPE_LABELS",
     "bigrams",
     "build_key",
     "extract_data_urls",
@@ -22,6 +23,7 @@ __all__ = [
     "normalize_options",
     "normalize_qtype",
     "normalize_text",
+    "qtype_label",
     "sanitize_answer",
     "similarity",
     "split_options",
@@ -83,6 +85,14 @@ _QTYPE_MAP = {
 }
 
 _QTYPE_NUMBER = {1: "single", 2: "multiple", 3: "judgement", 4: "completion"}
+
+QTYPE_LABELS = {
+    "single": "单选题",
+    "multiple": "多选题",
+    "judgement": "判断题",
+    "completion": "填空题",
+    "essay": "简答题",
+}
 
 
 # ---------------------------------------------------------------------------
@@ -265,6 +275,15 @@ def infer_qtype(qtype, options=None) -> str:
     if len(opts) == 2 and words <= _JUDGE_TRUE | _JUDGE_FALSE:
         return "judgement"
     return "single"
+
+
+def qtype_label(qtype: str) -> str:
+    """题型的中文展示名；内部规范值仍使用 single/multiple/...。"""
+    raw = str(qtype or "").strip()
+    if not raw:
+        return "未分类"
+    normalized = normalize_qtype(raw)
+    return QTYPE_LABELS.get(normalized, "未分类")
 
 
 # ---------------------------------------------------------------------------

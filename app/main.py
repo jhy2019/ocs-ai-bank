@@ -22,12 +22,12 @@ from .config import (
     resolve_ai_enabled,
     save_env,
 )
-from .db import Database
+from .db import Database, QuestionConflictError, parse_images
 from .importer import import_into
 from .matcher import MatchIndex
 from .ocs import build_ocs_config, build_ocs_response, parse_search_payload
 from .service import Searcher
-from .text import build_key, normalize_options, normalize_qtype, normalize_text
+from .text import build_key, normalize_options, normalize_qtype, normalize_text, qtype_label
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 # 单文件版由 build_single.py 把管理页整段注入到这里；包结构运行时为空，直接读 web/admin.html
@@ -201,11 +201,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "score": round(float(outcome.score or 0.0), 4),
             "confidence": round(float(outcome.confidence or 0.0), 4),
             "qtype": outcome.qtype,
+            "qtype_label": outcome.qtype_label or qtype_label(outcome.qtype),
             "model": outcome.model,
             "msg": outcome.msg,
             "error": outcome.error,
             "ai_raw": outcome.ai_raw,
             "ai_reason": outcome.ai_reason,
+            "saved_id": outcome.saved_id,
             "latency_ms": outcome.latency_ms,
             "candidates": outcome.candidates,
         }
@@ -231,12 +233,40 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # ------------------------------------------------------------------ 题库
 
     @app.get("/api/questions", dependencies=[Depends(require_token)])
-    def api_questions(request: Request, page: int = 1, page_size: int = 20, q: str = ""):
-        return request.app.state.db.list_questions(page=page, page_size=page_size, keyword=q)
+    def api_questions(request: Request, page: int = 1, page_size: int = 50, q: str = "",
+                      qtype: str = "", source: str = "", sort: str = "updated_desc"):
+        return request.app.state.db.list_questions(
+            page=page,
+            page_size=page_size,
+            q=q,
+            qtype=qtype,
+            source=source,
+            sort=sort,
+        )
 
     @app.get("/api/questions/export", dependencies=[Depends(require_token)])
     def api_export(request: Request):
         return {"items": request.app.state.db.export_all()}
+
+    @app.get("/api/questions/{question_id}", dependencies=[Depends(require_token)])
+    def api_question_detail(question_id: int, request: Request):
+        item = request.app.state.db.get_question(question_id)
+        if item is None:
+            raise HTTPException(status_code=404, detail="题目不存在")
+        return item
+
+    @app.put("/api/questions/{question_id}", dependencies=[Depends(require_token)])
+    async def api_update_question(question_id: int, request: Request):
+        payload = await read_payload(request)
+        try:
+            item = request.app.state.db.update_question(question_id, payload)
+        except QuestionConflictError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if item is None:
+            raise HTTPException(status_code=404, detail="题目不存在")
+        return item
 
     @app.post("/api/questions", dependencies=[Depends(require_token)])
     async def api_add_question(request: Request):
@@ -251,10 +281,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             options = "\n".join(str(item) for item in options)
         options_text = str(options).strip()
 
-        qtype = normalize_qtype(payload.get("type") or payload.get("qtype"))
-        key = build_key(question, options_text)
+        raw_type_value = payload.get("type") or payload.get("qtype")
+        qtype = normalize_qtype(raw_type_value)
+        raw_qtype = str(payload.get("raw_qtype") or "").strip()
+        if not raw_qtype and raw_type_value is not None:
+            raw_qtype = str(raw_type_value).strip()
+        images_value = payload.get("images")
+        images_list = parse_images(images_value)
+        key = build_key(question, options_text, images_list)
         if not key:
             raise HTTPException(status_code=400, detail="题目归一化后为空，无法入库")
+
+        source = str(payload.get("source") or "manual").strip().lower()
+        if source not in {"ai", "import", "manual"}:
+            source = "manual"
 
         database = request.app.state.db
         question_id, created = database.upsert(
@@ -265,10 +305,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             answer=answer,
             qtype=qtype,
             options=options_text,
-            source="manual",
+            source=source,
             confidence=1.0,
+            reason=str(payload.get("reason") or ""),
+            raw_output=str(payload.get("raw_output") or ""),
+            raw_qtype=raw_qtype,
+            images=images_list,
+            note=str(payload.get("note") or ""),
         )
-        return {"id": question_id, "created": created}
+        return {
+            "id": question_id,
+            "created": created,
+            "qtype": qtype,
+            "qtype_label": qtype_label(qtype),
+        }
 
     @app.post("/api/questions/import", dependencies=[Depends(require_token)])
     async def api_import_questions(request: Request):

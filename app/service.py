@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from dataclasses import dataclass, field
 
@@ -14,6 +15,7 @@ from .text import (
     infer_qtype,
     normalize_options,
     normalize_text,
+    qtype_label,
     sanitize_answer,
 )
 
@@ -24,6 +26,7 @@ class SearchQuery:
     options_text: str = ""
     qtype: str = ""
     images: list[str] = field(default_factory=list)
+    raw_qtype: str = ""
 
 
 @dataclass
@@ -41,6 +44,8 @@ class Outcome:
     latency_ms: int = 0
     ai_raw: str = ""
     ai_reason: str = ""
+    saved_id: int | None = None
+    qtype_label: str = ""
     candidates: list[dict] = field(default_factory=list)
 
 
@@ -174,8 +179,9 @@ class Searcher:
 
         # 4. AI 答案入库，下次同一道题直接命中
         #    图片题只有在开启图片解析时才入库，避免把"没看到图"的猜测缓存下来
+        saved_id: int | None = None
         if self.settings.auto_save_ai and key and (not query.images or self.settings.ai_vision):
-            self.db.upsert(
+            saved_id, _ = self.db.upsert(
                 question=title,
                 norm=key,
                 title_norm=title_norm,
@@ -186,6 +192,10 @@ class Searcher:
                 source="ai",
                 model=result.model,
                 confidence=result.confidence,
+                reason=result.reason,
+                raw_output=result.raw_text,
+                raw_qtype=query.raw_qtype,
+                images=json.dumps(query.images or [], ensure_ascii=False) if query.images else "",
             )
 
         return Outcome(
@@ -200,6 +210,8 @@ class Searcher:
             msg="AI 作答",
             ai_raw=result.raw_text,
             ai_reason=result.reason,
+            saved_id=saved_id,
+            qtype_label=qtype_label(qtype),
             candidates=[
                 {
                     "question": title,
@@ -214,6 +226,7 @@ class Searcher:
     # ------------------------------------------------------------------
 
     def _finish(self, query: SearchQuery, outcome: Outcome, started: float) -> Outcome:
+        outcome.qtype_label = qtype_label(outcome.qtype or query.qtype)
         outcome.latency_ms = int((time.perf_counter() - started) * 1000)
         try:
             self.db.log_query(

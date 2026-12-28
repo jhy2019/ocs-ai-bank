@@ -110,7 +110,11 @@ def _images(value) -> list[str]:
 def parse_search_payload(payload: dict) -> SearchQuery:
     title = _payload_text(_value(payload, ("title", "question", "q", "text")))
     options_text, _ = _options(_value(payload, ("options", "option", "choices")))
-    qtype = normalize_qtype(_value(payload, ("type", "qtype", "questionType", "question_type")))
+    raw_type = _value(payload, ("type", "qtype", "questionType", "question_type"))
+    raw_qtype = ""
+    if raw_type is not None and not is_empty_value(raw_type):
+        raw_qtype = str(raw_type).strip()
+    qtype = normalize_qtype(raw_type)
 
     images = _images(_value(payload, ("images", "image")))
     title, embedded = extract_data_urls(title)
@@ -121,6 +125,7 @@ def parse_search_payload(payload: dict) -> SearchQuery:
         title=title.strip(),
         options_text=options_text,
         qtype=qtype,
+        raw_qtype=raw_qtype,
         images=images,
     )
 
